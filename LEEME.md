@@ -44,13 +44,13 @@ Esperas que controla el investigador:
 |---|---|
 | `margen_principal` | Estudio principal. Rondas de 3 minutos. El rival se sortea de `piloto.csv` |
 | `margen_piloto` | Sesiones piloto. El rival se sortea entre los demás participantes de la misma sesión |
-| `margen_demo` | Demostración con 4 participantes y rondas de 40 segundos |
+| `margen_demo` | Demostración con 4 participantes, rondas de 1 minuto y sumas con números del 10 al 30 |
 
 Parámetros en `settings.py`: `ventana = 2`, `min_rivales = 5`, `corte_estrecha = 2`, `participation_fee = 3`, `pago_pieza = 0.50`, `pago_torneo = 1.00`, `pago_creencia = 1.00`.
 
 ## 4. Probar la demostración
 
-1. Abra el enlace del experimento y elija **Demostración (rondas de 40 segundos)**.
+1. Abra el enlace del experimento y elija **Demostración (rondas de 1 minuto)**.
 2. Abra los enlaces P1 a P4 en pestañas distintas, o use **Split-screen view**.
 3. En otra pestaña, abra **Monitor** de esa sesión.
 4. Cuando los cuatro participantes estén en «Por favor, espere», pulse **Advance slowest participants**.

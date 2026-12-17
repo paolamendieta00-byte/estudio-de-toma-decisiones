@@ -260,7 +260,8 @@ class Player(BasePlayer):
 
 
 def nuevo_problema(player):
-    numeros = [random.randint(10, 99) for _ in range(5)]
+    cfg = player.session.config
+    numeros = [random.randint(cfg['numero_minimo'], cfg['numero_maximo']) for _ in range(5)]
     player.problema = ' + '.join(str(n) for n in numeros)
     player.solucion = sum(numeros)
 
@@ -483,7 +484,10 @@ class InstruccionesGenerales(Pantalla):
     @staticmethod
     def extra(player):
         s = tiempo_ronda(player)
-        return dict(duracion=f'{s // 60} minutos' if s % 60 == 0 else f'{s} segundos')
+        if s % 60 == 0:
+            m = s // 60
+            return dict(duracion='1 minuto' if m == 1 else f'{m} minutos')
+        return dict(duracion=f'{s} segundos')
 
 
 EsperaInicio = espera(

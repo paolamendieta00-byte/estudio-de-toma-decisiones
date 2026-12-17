@@ -6,7 +6,7 @@ from os import environ
 # - margen_principal: estudio principal. Los rivales salen de margen/piloto.csv.
 # - margen_piloto: sesiones piloto. Los rivales salen de los demás participantes
 #   de la misma sesión; sus datos (r1 y torneo) forman después piloto.csv.
-# - margen_demo: demostración con rondas de 40 segundos y el piloto simulado.
+# - margen_demo: demostración con rondas de 1 minuto, sumas con números del 10 al 30 y el piloto simulado.
 
 SESSION_CONFIGS = [
     dict(
@@ -27,17 +27,20 @@ SESSION_CONFIGS = [
     ),
     dict(
         name='margen_demo',
-        display_name='Demostración (rondas de 40 segundos)',
+        display_name='Demostración (rondas de 1 minuto)',
         app_sequence=['margen'],
         num_demo_participants=4,
         piloto=False,
-        duracion_ronda=40,
+        duracion_ronda=60,
+        numero_maximo=30,
     ),
 ]
 
 SESSION_CONFIG_DEFAULTS = dict(
     real_world_currency_per_point=1.00,
     participation_fee=3.00,          # tarifa de presentación
+    numero_minimo=10,                # cada suma tiene cinco números de dos dígitos
+    numero_maximo=99,                # entre numero_minimo y numero_maximo
     ventana=2,                       # diferencia admitida en la ronda 1 para sortear al rival
     min_rivales=5,                   # si hay menos, la ventana se amplía solo para ese puntaje
     corte_estrecha=2,                # derrota estrecha: margen de 1 a corte_estrecha sumas
