@@ -9,6 +9,20 @@ import otree.constants
 # participantes de la sala con un solo clic (oTree lo limita a 20 por defecto).
 otree.constants.ADVANCE_SLOWEST_BATCH_SIZE = 60
 
+# El botón solo avanza a los participantes que ingresaron a la sesión (los que
+# abrieron su enlace o escribieron su número de cubículo). Los cupos que nadie
+# ocupó se quedan en la primera pantalla y no se cuentan como «los más atrasados».
+import otree.models.session as _sesion_otree
+
+_avanzar_original = _sesion_otree.Session.advance_last_place_participants
+
+
+def _avanzar_solo_ingresaron(self, visited_only=False):
+    return _avanzar_original(self, visited_only=True)
+
+
+_sesion_otree.Session.advance_last_place_participants = _avanzar_solo_ingresaron
+
 doc = """
 El margen de la derrota y la decisión de volver a competir.
 
@@ -64,12 +78,17 @@ def leer_piloto():
     return _cache_piloto['filas']
 
 
+def ingresaron(subsession):
+    """Participantes que abrieron su enlace; excluye los cupos vacíos de la sala."""
+    return [p for p in subsession.get_players() if p.participant.visited]
+
+
 def pool_rivales(player):
     """En el estudio principal el rival sale del piloto. En el piloto, de la misma sesión."""
     if player.session.config['piloto']:
         return [
             (p.s1, p.s2)
-            for p in player.subsession.get_players()
+            for p in ingresaron(player.subsession)
             if p.id_in_subsession != player.id_in_subsession
         ]
     return leer_piloto()
@@ -302,37 +321,41 @@ def live_r3(player, data):
 # ---------------------------------------------------------------------------
 
 
-def resultados_torneo(group):
-    corte = group.session.config['corte_estrecha']
-    players = group.get_players()
+def resultado_individual(p):
+    """Sortea el rival y calcula el resultado del torneo de un participante."""
+    corte = p.session.config['corte_estrecha']
+    c, v = candidatos(p)
+    if not c:
+        c = [(p.s1, p.s2)]
+    p.ventana_usada = v
+    p.n_candidatos = len(c)
+    rival = random.choice(c)
+    p.rival_torneo = rival[1]
+    p.rival_inicial = random.choice(c)[0]
+    otros = [x for x in c if x is not rival] or c
+    p.rival_r3 = random.choice(otros)[1]
+    p.margen = p.rival_torneo - p.s2
+    p.gano, p.empate = supera(p.s2, p.rival_torneo)
+    if p.gano:
+        p.tipo = 'empate' if p.empate else 'gana'
+    elif p.empate:
+        p.tipo = 'empate'
+    else:
+        p.tipo = 'estrecha' if p.margen <= corte else 'amplia'
+    cortes = cortes_cuartiles(p)
+    p.cuartil_real = 1 + sum(1 for x in cortes if p.s2 > x)
+    grupo = p.tipo if p.tipo in ('estrecha', 'amplia') else 'gana_o_empata'
+    p.bloque = f"{p.field_maybe_none('sexo') or 'Sin dato'} | {grupo}"
+
+
+def resultados_torneo(players):
     for p in players:
-        c, v = candidatos(p)
-        if not c:
-            c = [(p.s1, p.s2)]
-        p.ventana_usada = v
-        p.n_candidatos = len(c)
-        rival = random.choice(c)
-        p.rival_torneo = rival[1]
-        p.rival_inicial = random.choice(c)[0]
-        otros = [x for x in c if x is not rival] or c
-        p.rival_r3 = random.choice(otros)[1]
-        p.margen = p.rival_torneo - p.s2
-        p.gano, p.empate = supera(p.s2, p.rival_torneo)
-        if p.gano:
-            p.tipo = 'empate' if p.empate else 'gana'
-        elif p.empate:
-            p.tipo = 'empate'
-        else:
-            p.tipo = 'estrecha' if p.margen <= corte else 'amplia'
-        cortes = cortes_cuartiles(p)
-        p.cuartil_real = 1 + sum(1 for x in cortes if p.s2 > x)
+        resultado_individual(p)
 
     # Aleatorización en bloques (sección 3.4). La sesión ya es un bloque.
     # Perdedores: sexo x tipo de derrota. Ganadores y empates: sexo.
     bloques = {}
     for p in players:
-        grupo = p.tipo if p.tipo in ('estrecha', 'amplia') else 'gana_o_empata'
-        p.bloque = f"{p.field_maybe_none('sexo') or 'Sin dato'} | {grupo}"
         bloques.setdefault(p.bloque, []).append(p)
     for miembros in bloques.values():
         random.shuffle(miembros)
@@ -342,6 +365,19 @@ def resultados_torneo(group):
                 p.tratamiento = 1 if i < mitad else 0
             else:
                 p.tratamiento = random.randint(0, 1)  # último de un bloque impar
+
+
+def asegurar_resultados(player):
+    """Calcula los resultados la primera vez que alguien llega a la pantalla de
+    resultados, solo con los participantes que ingresaron. Si alguien llega
+    después (por ejemplo, tras un problema técnico), se le calcula a él solo."""
+    session = player.session
+    if not session.vars.get('resultados_listos'):
+        resultados_torneo(ingresaron(player.subsession))
+        session.vars['resultados_listos'] = True
+    if player.field_maybe_none('tipo') is None:
+        resultado_individual(player)
+        player.tratamiento = random.randint(0, 1)
 
 
 def lineas_resultado(player):
@@ -366,10 +402,12 @@ def lineas_resultado(player):
 # ---------------------------------------------------------------------------
 
 
-def calcular_pagos(group):
-    cfg = group.session.config
+def calcular_pagos(players):
+    if not players:
+        return
+    cfg = players[0].session.config
     pieza, torneo = cfg['pago_pieza'], cfg['pago_torneo']
-    for p in group.get_players():
+    for p in players:
         if p.field_maybe_none('rival_torneo') is None:
             continue
         p.pago_r1 = cu(pieza * p.s1)
@@ -397,6 +435,19 @@ def calcular_pagos(group):
         p.pago_loteria = cu(a if p.moneda == 'cara' else b)
         p.pago_creencia = cu(cfg['pago_creencia'] if p.field_maybe_none('creencia') == p.cuartil_real else 0)
         p.payoff = p.pago_decision + p.pago_loteria + p.pago_creencia
+
+
+def asegurar_pagos(player):
+    """Calcula los pagos la primera vez que alguien llega a la pantalla de pago,
+    solo con los participantes que ingresaron."""
+    session = player.session
+    if not session.vars.get('pagos_listos'):
+        calcular_pagos(ingresaron(player.subsession))
+        session.vars['pagos_listos'] = True
+    if player.field_maybe_none('decision_pagada') is None:
+        if player.field_maybe_none('tipo') is None:
+            asegurar_resultados(player)
+        calcular_pagos([player])
 
 
 # ---------------------------------------------------------------------------
@@ -454,17 +505,6 @@ def espera(nombre, titulo, texto, etapa):
     Espera.__name__ = nombre
     Espera.__qualname__ = nombre
     return Espera
-
-
-class Calculo(WaitPage):
-    """Espera técnica de un instante mientras el programa calcula."""
-    template_name = 'margen/Calculo.html'
-    texto = ''
-    etapa = ''
-
-    @classmethod
-    def vars_for_template(cls, player):
-        return dict(cub=cubiculo(player), texto=cls.texto, etapa=cls.etapa)
 
 
 class Bienvenida(Pantalla):
@@ -596,17 +636,12 @@ EsperaResultados = espera(
     'Torneo: sumas')
 
 
-class CalculoResultados(Calculo):
-    after_all_players_arrive = resultados_torneo
-    texto = 'Se están calculando los resultados del torneo.'
-    etapa = 'Torneo: sumas'
-
-
 class Resultado(Pantalla):
     etapa = 'Resultados del torneo'
 
     @staticmethod
     def extra(player):
+        asegurar_resultados(player)
         return dict(lineas=lineas_resultado(player))
 
 
@@ -663,17 +698,12 @@ EsperaPago = espera(
     'Cuestionario final')
 
 
-class CalculoPagos(Calculo):
-    after_all_players_arrive = calcular_pagos
-    texto = 'Se está calculando su pago.'
-    etapa = 'Cuestionario final'
-
-
 class Pago(Pantalla):
     etapa = 'Pago'
 
     @staticmethod
     def extra(player):
+        asegurar_pagos(player)
         if player.field_maybe_none('decision_pagada') is None:
             return dict(listo=False)
         return dict(
@@ -698,7 +728,6 @@ page_sequence = [
     EsperaTorneoInicio,
     TareaTorneo,
     EsperaResultados,
-    CalculoResultados,
     Resultado,
     EleccionR3,
     Creencias,
@@ -706,7 +735,6 @@ page_sequence = [
     TareaR3,
     Cuestionario,
     EsperaPago,
-    CalculoPagos,
     Pago,
 ]
 
@@ -717,7 +745,7 @@ page_sequence = [
 
 
 def vars_for_admin_report(subsession):
-    players = subsession.get_players()
+    players = ingresaron(subsession)
     filas = []
     for p in players:
         filas.append(dict(
