@@ -36,7 +36,7 @@ Esperas que controla el investigador:
 | `margen/*.html` | Pantallas de los participantes |
 | `_static/global/margen.css` | Diseño de las pantallas (colores, letra, recuadros, cronómetro) |
 | `margen/piloto.csv` | Puntajes del piloto (columnas `r1` y `torneo`). **Por ahora son simulados** |
-| `_rooms/laboratorio.txt` | Etiquetas de los 26 cubículos (`cubiculo01` a `cubiculo26`) |
+| `_rooms/laboratorio.txt` | Etiquetas de los 26 cubículos (`1` a `26`) |
 
 ## 3. Configuraciones de sesión
 
@@ -77,7 +77,7 @@ otree prodserver 8000
 
 1. Con `ipconfig` obtenga la dirección IPv4, por ejemplo `192.168.1.20`.
 2. En `http://localhost:8000` vaya a **Rooms → Laboratorio de computación** y cree una sesión `margen_principal` con el número de asistentes.
-3. Cada cubículo abre `http://192.168.1.20:8000/room/laboratorio?participant_label=cubiculo07` (con su número).
+3. Cada cubículo abre `http://192.168.1.20:8000/room/laboratorio?participant_label=7` (con su número).
 4. Conduzca la sesión desde **Monitor**, como se explica en la sección 1.
 5. La pestaña **Report** muestra la asignación por bloques, los resultados y el total en efectivo a entregar.
 6. Al terminar, en **Data** descargue `margen (custom export)`: una fila por participante con la variable `volver_a_competir`.
@@ -93,7 +93,7 @@ otree prodserver 8000
 | Variable | Significado |
 |---|---|
 | `s1`, `s2`, `s3` | Sumas correctas en la ronda 1, el torneo y la ronda 3 |
-| `eleccion_inicial` | `pieza` o `comparar` |
+| `eleccion_inicial` | `pieza` o `torneo` |
 | `loteria` | Lotería elegida, de 1 (más segura) a 6 (más riesgosa) |
 | `rival_torneo`, `margen` | Puntaje del rival y margen (rival menos propio) |
 | `tipo` | `gana`, `empate`, `estrecha` o `amplia` |

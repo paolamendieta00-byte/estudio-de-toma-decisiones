@@ -1,9 +1,13 @@
 {{ block content }}
 {{ include 'margen/Comun.html' }}
 <div class="mon"><div class="scr in">
-<h2>Algunas preguntas sobre el torneo</h2>
-<p>Ordenamos de menor a mayor los puntajes que obtuvieron en el torneo las personas de las sesiones anteriores y los dividimos en cuatro grupos del mismo tamaño. Indique en cuál cree que estaría su puntaje del torneo. <b>Si acierta, recibe $1 adicional.</b></p>
-{{ formfield 'creencia' }}
+<h2>¿Cómo le fue comparado con otras personas?</h2>
+<p>Ordenamos de menor a mayor los puntajes del torneo de {{ personas }} y los dividimos en cuatro grupos iguales. ¿En qué grupo cree que estaría su puntaje?</p>
+<p><b>Si acierta, recibe $1 adicional.</b></p>
+<label class="opt"><input type="radio" name="creencia" value="1" required><span><b>Grupo 1:</b> entre los puntajes más bajos</span></label>
+<label class="opt"><input type="radio" name="creencia" value="2"><span><b>Grupo 2:</b> un poco por debajo de la mitad</span></label>
+<label class="opt"><input type="radio" name="creencia" value="3"><span><b>Grupo 3:</b> un poco por encima de la mitad</span></label>
+<label class="opt"><input type="radio" name="creencia" value="4"><span><b>Grupo 4:</b> entre los puntajes más altos</span></label>
 <hr>
 {{ formfield 'atrib_habilidad' }}
 {{ formfield 'atrib_suerte' }}

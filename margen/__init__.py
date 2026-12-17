@@ -12,7 +12,7 @@ otree.constants.ADVANCE_SLOWEST_BATCH_SIZE = 60
 doc = """
 El margen de la derrota y la decisión de volver a competir.
 
-Secuencia: ronda 1 por pieza, elección inicial (pieza o comparación), lotería de
+Secuencia: ronda 1 por pieza, elección inicial (pieza o torneo), lotería de
 Eckel y Grossman, torneo obligatorio contra un rival del piloto, asignación por
 bloques de la condición informativa (T0 solo resultado, T1 resultado y margen),
 elección para la ronda 3 (variable dependiente), creencia sobre el cuartil,
@@ -142,7 +142,7 @@ class Player(BasePlayer):
         widget=widgets.RadioSelect,
     )
     comp_inicial = models.IntegerField(
-        label='Si elige la comparación, resolvió 6 sumas y la otra persona resolvió 5, ¿cuánto recibe?',
+        label='Si elige el torneo, resolvió 6 sumas y la otra persona resolvió 5, ¿cuánto recibe?',
         choices=[[1, '$0'], [2, '$3,00'], [3, '$6,00']],
         widget=widgets.RadioSelect,
     )
@@ -168,7 +168,7 @@ class Player(BasePlayer):
         label='¿Cómo prefiere que se pague su puntaje de la ronda 1 si se sortea esta decisión?',
         choices=[
             ['pieza', 'Pago por pieza: $0,50 por cada suma correcta.'],
-            ['comparar', 'Comparación: $1 por suma correcta si su puntaje es mayor que el de la otra persona; si no, $0.'],
+            ['torneo', 'Torneo: $1 por suma correcta si su puntaje es mayor que el de la otra persona; si no, $0.'],
         ],
         widget=widgets.RadioSelect,
     )
@@ -206,10 +206,10 @@ class Player(BasePlayer):
     creencia = models.IntegerField(
         label='¿En qué grupo cree que se ubicó su puntaje del torneo?',
         choices=[
-            [1, 'Grupo 1: el 25 % con puntajes más bajos'],
-            [2, 'Grupo 2'],
-            [3, 'Grupo 3'],
-            [4, 'Grupo 4: el 25 % con puntajes más altos'],
+            [1, 'Grupo 1: entre los puntajes más bajos'],
+            [2, 'Grupo 2: un poco por debajo de la mitad'],
+            [3, 'Grupo 3: un poco por encima de la mitad'],
+            [4, 'Grupo 4: entre los puntajes más altos'],
         ],
         widget=widgets.RadioSelect,
     )
@@ -616,6 +616,14 @@ class Creencias(Pantalla):
     etapa = 'Elección para la ronda 3 y creencia'
     form_model = 'player'
     form_fields = ['creencia', 'atrib_habilidad', 'atrib_suerte']
+
+    @staticmethod
+    def extra(player):
+        if player.session.config['piloto']:
+            personas = 'las personas de esta sesión'
+        else:
+            personas = 'las personas que participaron antes en este estudio'
+        return dict(personas=personas)
 
 
 EsperaR3 = espera(
